@@ -4,10 +4,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.math.BigDecimal;
 
-/**
- * Model Servico - Entrada e Saida de proteses
- * @author Laboratório de Próteses
- */
+
 public class Servico {
     private int id;
     private int idDentista;
@@ -19,7 +16,7 @@ public class Servico {
     private LocalDate dataEntrada;
     private LocalDate dataPrevistaSaida;
     private LocalDate dataSaida;
-    private String status; // Recebido, Em producao, Finalizado, Entregue
+    private String status;
     private BigDecimal valorServico;
     private BigDecimal valorPago;
     private String observacoesTecnicas;

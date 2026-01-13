@@ -6,10 +6,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * DAO para Pacientes
- * @author Laboratório de Próteses
- */
+
 public class PacienteDAO {
     private ConexaoDB conexaoDB;
 

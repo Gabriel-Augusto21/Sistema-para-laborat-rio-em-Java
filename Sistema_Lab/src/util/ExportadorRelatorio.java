@@ -6,15 +6,9 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.List;
 
-/**
- * Utilitário para exportar relatórios em CSV e texto
- * @author Laboratório de Próteses
- */
+
 public class ExportadorRelatorio {
 
-    /**
-     * Exporta relatório consolidado para CSV
-     */
     public static boolean exportarRelatorioConsolidadoCSV(Map<String, Object> relatorio, String nomeArquivo) {
         try (FileWriter writer = new FileWriter(nomeArquivo)) {
             writer.write("RELATÓRIO CONSOLIDADO DO LABORATÓRIO\n");
@@ -44,9 +38,6 @@ public class ExportadorRelatorio {
         }
     }
 
-    /**
-     * Exporta relatório de período para CSV
-     */
     public static boolean exportarRelatorioPeriodoCSV(Map<String, Object> relatorio, String nomeArquivo) {
         try (FileWriter writer = new FileWriter(nomeArquivo)) {
             writer.write("RELATÓRIO DE PERÍODO\n");
@@ -69,9 +60,6 @@ public class ExportadorRelatorio {
         }
     }
 
-    /**
-     * Exporta relatório de clientes para CSV
-     */
     public static boolean exportarRelatorioClientesCSV(Map<Integer, Map<String, Object>> relatorio, String nomeArquivo) {
         try (FileWriter writer = new FileWriter(nomeArquivo)) {
             writer.write("ID,Nome,Tipo,Total de Serviços,Serviços Entregues,Faturamento\n");
@@ -94,9 +82,6 @@ public class ExportadorRelatorio {
         }
     }
 
-    /**
-     * Exporta relatório de atrasados para CSV
-     */
     public static boolean exportarRelatorioAtrasadosCSV(List<Map<String, Object>> atrasados, String nomeArquivo) {
         try (FileWriter writer = new FileWriter(nomeArquivo)) {
             writer.write("ID,Tipo de Prótese,Data de Entrada,Data Prevista,Dentista,Laboratório,Paciente,Dias de Atraso\n");
@@ -120,9 +105,6 @@ public class ExportadorRelatorio {
         }
     }
 
-    /**
-     * Exporta relatório em texto formatado
-     */
     public static String formatarRelatorioConsolidado(Map<String, Object> relatorio) {
         StringBuilder sb = new StringBuilder();
         
@@ -156,9 +138,6 @@ public class ExportadorRelatorio {
         return sb.toString();
     }
 
-    /**
-     * Exporta relatório de atrasados em texto formatado
-     */
     public static String formatarRelatorioAtrasados(List<Map<String, Object>> atrasados) {
         StringBuilder sb = new StringBuilder();
         

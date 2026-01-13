@@ -3,15 +3,12 @@ package model;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/**
- * Model Calendario - Agenda de entregas
- * @author Laboratório de Próteses
- */
+
 public class Calendario {
     private int id;
     private int idServico;
     private LocalDate dataPrevista;
-    private String status; // Agendado, Concluido, Cancelado
+    private String status; 
     private String notas;
     private LocalDateTime dataCriacao;
 

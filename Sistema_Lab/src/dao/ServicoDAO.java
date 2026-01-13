@@ -7,10 +7,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * DAO para Serviços (Entrada/Saída)
- * @author Laboratório de Próteses
- */
+
 public class ServicoDAO {
     private ConexaoDB conexaoDB;
 
@@ -23,9 +20,22 @@ public class ServicoDAO {
                      "material, descricao, data_entrada, data_prevista_saida, status, valor_servico, observacoes_tecnicas) " +
                      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id";
         try (PreparedStatement stmt = conexaoDB.getConexao().prepareStatement(sql)) {
-            stmt.setInt(1, servico.getIdDentista());
-            stmt.setInt(2, servico.getIdLaboratorio());
-            stmt.setInt(3, servico.getIdPaciente());
+
+            if (servico.getIdDentista() <= 0)
+                stmt.setNull(1, java.sql.Types.INTEGER);
+            else
+                stmt.setInt(1, servico.getIdDentista());
+
+            if (servico.getIdLaboratorio() <= 0)
+                stmt.setNull(2, java.sql.Types.INTEGER);
+            else
+                stmt.setInt(2, servico.getIdLaboratorio());
+
+            if (servico.getIdPaciente() <= 0)
+                stmt.setNull(3, java.sql.Types.INTEGER);
+            else
+                stmt.setInt(3, servico.getIdPaciente());
+
             stmt.setString(4, servico.getTipoProtese());
             stmt.setString(5, servico.getMaterial());
             stmt.setString(6, servico.getDescricao());
@@ -34,9 +44,10 @@ public class ServicoDAO {
             stmt.setString(9, servico.getStatus());
             stmt.setBigDecimal(10, servico.getValorServico());
             stmt.setString(11, servico.getObservacoesTecnicas());
-            
+
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) return rs.getInt("id");
+
         } catch (SQLException e) {
             System.err.println("Erro ao criar serviço: " + e.getMessage());
         }
@@ -177,13 +188,20 @@ public class ServicoDAO {
     }
 
     public boolean atualizar(Servico servico) {
-        String sql = "UPDATE servicos SET status = ?, data_saida = ?, valor_pago = ?, observacoes_tecnicas = ? WHERE id = ?";
+        String sql = "UPDATE servicos SET tipo_protese = ?, material = ?, descricao = ?, " +
+                     "data_prevista_saida = ?, valor_servico = ?, status = ?, data_saida = ?, " +
+                     "valor_pago = ?, observacoes_tecnicas = ? WHERE id = ?";
         try (PreparedStatement stmt = conexaoDB.getConexao().prepareStatement(sql)) {
-            stmt.setString(1, servico.getStatus());
-            stmt.setObject(2, servico.getDataSaida());
-            stmt.setBigDecimal(3, servico.getValorPago());
-            stmt.setString(4, servico.getObservacoesTecnicas());
-            stmt.setInt(5, servico.getId());
+            stmt.setString(1, servico.getTipoProtese());
+            stmt.setString(2, servico.getMaterial());
+            stmt.setString(3, servico.getDescricao());
+            stmt.setObject(4, servico.getDataPrevistaSaida());
+            stmt.setBigDecimal(5, servico.getValorServico());
+            stmt.setString(6, servico.getStatus());
+            stmt.setObject(7, servico.getDataSaida());
+            stmt.setBigDecimal(8, servico.getValorPago());
+            stmt.setString(9, servico.getObservacoesTecnicas());
+            stmt.setInt(10, servico.getId());
             
             return stmt.executeUpdate() > 0;
         } catch (SQLException e) {

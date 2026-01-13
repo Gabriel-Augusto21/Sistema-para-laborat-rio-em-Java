@@ -6,10 +6,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Data Access Object para gerenciar histórico de serviços
- * @author Laboratório de Próteses
- */
+
 public class HistoricoServicoDAO {
     private Connection conexao;
 
@@ -17,9 +14,6 @@ public class HistoricoServicoDAO {
         this.conexao = ConexaoDB.getInstance().getConexao();
     }
 
-    /**
-     * Insere uma nova alteração no histórico
-     */
     public int inserir(HistoricoServico historico) {
         String sql = "INSERT INTO historico_servicos (id_servico, campo_alterado, valor_anterior, " +
                      "valor_novo, tipo_alteracao, observacoes) VALUES (?, ?, ?, ?, ?, ?) RETURNING id";
@@ -42,9 +36,6 @@ public class HistoricoServicoDAO {
         return -1;
     }
 
-    /**
-     * Lista o histórico de um serviço
-     */
     public List<HistoricoServico> listarPorServico(int idServico) {
         List<HistoricoServico> historicos = new ArrayList<>();
         String sql = "SELECT * FROM historico_servicos WHERE id_servico = ? ORDER BY data_alteracao DESC";
@@ -62,9 +53,6 @@ public class HistoricoServicoDAO {
         return historicos;
     }
 
-    /**
-     * Busca histórico por tipo de alteração
-     */
     public List<HistoricoServico> listarPorTipo(int idServico, String tipoAlteracao) {
         List<HistoricoServico> historicos = new ArrayList<>();
         String sql = "SELECT * FROM historico_servicos WHERE id_servico = ? AND tipo_alteracao = ? ORDER BY data_alteracao DESC";
@@ -83,9 +71,6 @@ public class HistoricoServicoDAO {
         return historicos;
     }
 
-    /**
-     * Deleta histórico de um serviço
-     */
     public boolean deletarPorServico(int idServico) {
         String sql = "DELETE FROM historico_servicos WHERE id_servico = ?";
         
@@ -98,9 +83,6 @@ public class HistoricoServicoDAO {
         return false;
     }
 
-    /**
-     * Mapeia um ResultSet para um objeto HistoricoServico
-     */
     private HistoricoServico maperarResultSet(ResultSet rs) throws SQLException {
         return new HistoricoServico(
             rs.getInt("id"),
@@ -114,9 +96,6 @@ public class HistoricoServicoDAO {
         );
     }
 
-    /**
-     * Obtém o total de registros de histórico
-     */
     public int obterTotal(int idServico) {
         String sql = "SELECT COUNT(*) FROM historico_servicos WHERE id_servico = ?";
         

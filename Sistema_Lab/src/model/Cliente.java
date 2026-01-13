@@ -2,15 +2,12 @@ package model;
 
 import java.time.LocalDateTime;
 
-/**
- * Model Cliente - Representa Dentistas e Laboratorios
- * @author Laboratório de Próteses
- */
+
 public class Cliente {
     private int id;
     private String nome;
-    private String tipo; // 'dentista' ou 'laboratorio'
-    private String cro; // CRO para dentista, CNPJ para laboratorio
+    private String tipo; 
+    private String cro; 
     private String telefone;
     private String email;
     private String endereco;

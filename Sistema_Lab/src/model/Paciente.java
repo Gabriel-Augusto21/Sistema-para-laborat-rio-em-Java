@@ -3,10 +3,7 @@ package model;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/**
- * Model Paciente
- * @author Laboratório de Próteses
- */
+
 public class Paciente {
     private int id;
     private String nome;

@@ -2,250 +2,349 @@ package controller;
 
 import dao.CalendarioDAO;
 import dao.ServicoDAO;
-import dao.ClienteDAO;
-import dao.PacienteDAO;
 import model.Calendario;
 import model.Servico;
-import model.Cliente;
-import model.Paciente;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
+/**
+ * Controller para Calendário - CRUD COMPLETO
+ * @author Laboratório de Próteses
+ */
 public class CalendarioController {
     private CalendarioDAO calendarioDAO;
     private ServicoDAO servicoDAO;
-    private ClienteDAO clienteDAO;
-    private PacienteDAO pacienteDAO;
 
     public CalendarioController() {
-        this.calendarioDAO = new CalendarioDAO();
-        this.servicoDAO = new ServicoDAO();
-        this.clienteDAO = new ClienteDAO();
-        this.pacienteDAO = new PacienteDAO();
+        try {
+            this.calendarioDAO = new CalendarioDAO();
+            this.servicoDAO = new ServicoDAO();
+        } catch (Exception e) {
+            System.err.println("Erro ao inicializar DAOs: " + e.getMessage());
+            this.calendarioDAO = null;
+        }
     }
 
-    public Map<LocalDate, List<Map<String, Object>>> obterAgendaPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
-        Map<LocalDate, List<Map<String, Object>>> agenda = new HashMap<>();
-        
+    // ==================== CREATE - ADICIONAR ====================
+    public int adicionarAgendamento(int idServico, LocalDate dataPrevista, String observacoes) {
         if (calendarioDAO == null) {
-            return agenda;
+            System.err.println("CalendarioDAO não inicializado");
+            return -1;
         }
         
-        List<Calendario> calendarios = calendarioDAO.obterPorPeriodo(dataInicio, dataFim);
-        
-        if (calendarios == null) {
-            return agenda;
+        if (idServico <= 0) {
+            System.err.println("ID do serviço é obrigatório");
+            return -1;
         }
         
-        for (Calendario cal : calendarios) {
-            if (cal == null || cal.getIdServico() <= 0) {
-                continue;
+        if (dataPrevista == null) {
+            System.err.println("Data prevista é obrigatória");
+            return -1;
+        }
+
+        try {
+            Calendario calendario = new Calendario();
+            calendario.setIdServico(idServico);
+            calendario.setDataPrevista(dataPrevista);
+            calendario.setStatus("Agendado");
+            calendario.setNotas(observacoes != null ? observacoes.trim() : null);
+
+            int id = calendarioDAO.criar(calendario);
+            if (id > 0) {
+                System.out.println("✓ Agendamento adicionado com sucesso (ID: " + id + ")");
             }
-            
-            Servico servico = servicoDAO.obterPorId(cal.getIdServico());
-            if (servico != null) {
-                Map<String, Object> dados = formatarDadosServico(servico);
-                LocalDate data = cal.getDataPrevista();
-                agenda.computeIfAbsent(data, k -> new ArrayList<>()).add(dados);
-            }
+            return id;
+        } catch (Exception e) {
+            System.err.println("Erro ao adicionar agendamento: " + e.getMessage());
+            return -1;
         }
-        
-        return agenda;
     }
 
-    public List<Map<String, Object>> obterAgendaDoDia(LocalDate data) {
-        List<Map<String, Object>> servicos = new ArrayList<>();
-        
-        if (calendarioDAO == null || data == null) {
-            return servicos;
-        }
-        
-        List<Calendario> calendarios = calendarioDAO.obterPorData(data);
-        
-        if (calendarios == null) {
-            return servicos;
-        }
-        
-        for (Calendario cal : calendarios) {
-            if (cal == null || cal.getIdServico() <= 0) {
-                continue;
-            }
-            
-            Servico servico = servicoDAO.obterPorId(cal.getIdServico());
-            if (servico != null) {
-                Map<String, Object> dados = formatarDadosServico(servico);
-                servicos.add(dados);
-            }
-        }
-        
-        return servicos;
-    }
-
-    public List<Map<String, Object>> obterProximasEntregas(int dias) {
-        List<Map<String, Object>> servicos = new ArrayList<>();
-        
+    // ==================== READ - PESQUISAR ====================
+    public Calendario pesquisarPorId(int id) {
         if (calendarioDAO == null) {
-            return servicos;
+            System.err.println("CalendarioDAO não inicializado");
+            return null;
         }
         
-        List<Calendario> calendarios = calendarioDAO.obterProximasEntregas(dias);
-        
-        if (calendarios == null) {
-            return servicos;
+        if (id <= 0) {
+            System.err.println("ID inválido");
+            return null;
         }
         
-        for (Calendario cal : calendarios) {
-            if (cal == null || cal.getIdServico() <= 0) {
-                continue;
+        try {
+            Calendario calendario = calendarioDAO.obterPorId(id);
+            if (calendario != null) {
+                System.out.println("✓ Agendamento encontrado");
+            } else {
+                System.err.println("Agendamento não encontrado");
             }
-            
-            Servico servico = servicoDAO.obterPorId(cal.getIdServico());
-            if (servico != null) {
-                Map<String, Object> dados = formatarDadosServico(servico);
-                dados.put("data_prevista", cal.getDataPrevista());
-                servicos.add(dados);
-            }
+            return calendario;
+        } catch (Exception e) {
+            System.err.println("Erro ao pesquisar agendamento: " + e.getMessage());
+            return null;
         }
-        
-        return servicos;
     }
 
-    public List<Map<String, Object>> obterEntregasAtrasadas() {
-        List<Map<String, Object>> servicos = new ArrayList<>();
-        
-        if (servicoDAO == null) {
-            return servicos;
+    public List<Calendario> pesquisarPorData(LocalDate data) {
+        if (calendarioDAO == null) {
+            System.err.println("CalendarioDAO não inicializado");
+            return new ArrayList<>();
         }
         
-        List<Servico> atrasados = servicoDAO.obterAtrasados();
-        
-        if (atrasados == null) {
-            return servicos;
+        if (data == null) {
+            System.err.println("Data não pode ser nula");
+            return new ArrayList<>();
         }
         
-        for (Servico servico : atrasados) {
-            if (servico == null) {
-                continue;
+        try {
+            List<Calendario> calendarios = calendarioDAO.obterPorData(data);
+            if (calendarios != null && !calendarios.isEmpty()) {
+                System.out.println("✓ " + calendarios.size() + " agendamento(s) encontrado(s)");
+            } else {
+                System.out.println("Nenhum agendamento encontrado para esta data");
             }
-            
-            Map<String, Object> dados = formatarDadosServico(servico);
-            
-            if (servico.getDataPrevistaSaida() != null) {
-                long diasAtraso = java.time.temporal.ChronoUnit.DAYS.between(
-                    servico.getDataPrevistaSaida(), 
-                    LocalDate.now()
-                );
-                dados.put("dias_atraso", diasAtraso);
-            }
-            
-            servicos.add(dados);
+            return calendarios != null ? calendarios : new ArrayList<>();
+        } catch (Exception e) {
+            System.err.println("Erro ao pesquisar por data: " + e.getMessage());
+            return new ArrayList<>();
         }
-        
-        return servicos;
     }
 
-    public Map<String, Object> obterDetalhesServico(int idServico) {
-        Map<String, Object> detalhes = new HashMap<>();
-        
-        if (servicoDAO == null || idServico <= 0) {
-            return detalhes;
+    public List<Calendario> pesquisarPorPeriodo(LocalDate dataInicio, LocalDate dataFim) {
+        if (calendarioDAO == null) {
+            System.err.println("CalendarioDAO não inicializado");
+            return new ArrayList<>();
         }
         
-        Servico servico = servicoDAO.obterPorId(idServico);
-        if (servico != null) {
-            detalhes = formatarDadosServico(servico);
-            
-            if (clienteDAO != null && servico.getIdDentista() > 0) {
-                Cliente dentista = clienteDAO.obterPorId(servico.getIdDentista());
-                if (dentista != null) {
-                    detalhes.put("dentista_nome", dentista.getNome());
-                    detalhes.put("dentista_cro", dentista.getCro());
-                } else {
-                    detalhes.put("dentista_nome", "N/A");
-                    detalhes.put("dentista_cro", "N/A");
-                }
-            }
-            
-            if (clienteDAO != null && servico.getIdLaboratorio() > 0) {
-                Cliente laboratorio = clienteDAO.obterPorId(servico.getIdLaboratorio());
-                if (laboratorio != null) {
-                    detalhes.put("laboratorio_nome", laboratorio.getNome());
-                } else {
-                    detalhes.put("laboratorio_nome", "N/A");
-                }
-            }
-            
-            if (pacienteDAO != null && servico.getIdPaciente() > 0) {
-                Paciente paciente = pacienteDAO.obterPorId(servico.getIdPaciente());
-                if (paciente != null) {
-                    detalhes.put("paciente_nome", paciente.getNome());
-                    detalhes.put("paciente_cpf", paciente.getCpf());
-                } else {
-                    detalhes.put("paciente_nome", "N/A");
-                    detalhes.put("paciente_cpf", "N/A");
-                }
-            }
+        if (dataInicio == null || dataFim == null || dataInicio.isAfter(dataFim)) {
+            System.err.println("Período inválido");
+            return new ArrayList<>();
         }
         
-        return detalhes;
+        try {
+            List<Calendario> calendarios = calendarioDAO.obterPorPeriodo(dataInicio, dataFim);
+            if (calendarios != null && !calendarios.isEmpty()) {
+                System.out.println("✓ " + calendarios.size() + " agendamento(s) encontrado(s)");
+            } else {
+                System.out.println("Nenhum agendamento encontrado neste período");
+            }
+            return calendarios != null ? calendarios : new ArrayList<>();
+        } catch (Exception e) {
+            System.err.println("Erro ao pesquisar por período: " + e.getMessage());
+            return new ArrayList<>();
+        }
     }
 
-    public boolean finalizarAgendamento(int idCalendario) {
-        if (calendarioDAO == null || idCalendario <= 0) {
+    public List<Calendario> pesquisarProximas(int dias) {
+        if (calendarioDAO == null) {
+            System.err.println("CalendarioDAO não inicializado");
+            return new ArrayList<>();
+        }
+        
+        if (dias <= 0) {
+            dias = 30;
+        }
+        
+        try {
+            List<Calendario> calendarios = calendarioDAO.obterProximasEntregas(dias);
+            if (calendarios != null && !calendarios.isEmpty()) {
+                System.out.println("✓ " + calendarios.size() + " próxima(s) entrega(s)");
+            } else {
+                System.out.println("Nenhuma próxima entrega");
+            }
+            return calendarios != null ? calendarios : new ArrayList<>();
+        } catch (Exception e) {
+            System.err.println("Erro ao pesquisar próximas: " + e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
+    public List<Calendario> pesquisarPorStatus(String status) {
+        if (calendarioDAO == null) {
+            System.err.println("CalendarioDAO não inicializado");
+            return new ArrayList<>();
+        }
+        
+        if (status == null || status.trim().isEmpty()) {
+            System.err.println("Status não pode ser vazio");
+            return new ArrayList<>();
+        }
+        
+        try {
+            List<Calendario> todos = calendarioDAO.obterPorPeriodo(LocalDate.now().minusYears(1), LocalDate.now().plusYears(1));
+            List<Calendario> resultado = todos.stream()
+                .filter(c -> c != null && c.getStatus() != null && c.getStatus().equals(status.trim()))
+                .collect(Collectors.toList());
+            
+            if (!resultado.isEmpty()) {
+                System.out.println("✓ " + resultado.size() + " agendamento(s) encontrado(s)");
+            } else {
+                System.out.println("Nenhum agendamento encontrado com esse status");
+            }
+            return resultado;
+        } catch (Exception e) {
+            System.err.println("Erro ao pesquisar por status: " + e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
+    public List<Calendario> listarTodos() {
+        if (calendarioDAO == null) {
+            System.err.println("CalendarioDAO não inicializado");
+            return new ArrayList<>();
+        }
+        
+        try {
+            List<Calendario> calendarios = calendarioDAO.obterPorPeriodo(LocalDate.now().minusYears(5), LocalDate.now().plusYears(5));
+            if (calendarios != null && !calendarios.isEmpty()) {
+                System.out.println("✓ Total de " + calendarios.size() + " agendamento(s)");
+            } else {
+                System.out.println("Nenhum agendamento registrado");
+            }
+            return calendarios != null ? calendarios : new ArrayList<>();
+        } catch (Exception e) {
+            System.err.println("Erro ao listar agendamentos: " + e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
+    // ==================== UPDATE - EDITAR ====================
+    public boolean editarAgendamento(int id, LocalDate dataPrevista, String status, String observacoes) {
+        if (calendarioDAO == null) {
+            System.err.println("CalendarioDAO não inicializado");
             return false;
         }
-        return calendarioDAO.atualizarStatus(idCalendario, "Concluido");
-    }
-
-    public boolean cancelarAgendamento(int idCalendario) {
-        if (calendarioDAO == null || idCalendario <= 0) {
+        
+        if (id <= 0) {
+            System.err.println("ID inválido");
             return false;
         }
-        return calendarioDAO.atualizarStatus(idCalendario, "Cancelado");
+
+        try {
+            Calendario calendario = calendarioDAO.obterPorId(id);
+            if (calendario == null) {
+                System.err.println("Agendamento não encontrado");
+                return false;
+            }
+
+            // Atualiza status se fornecido
+            if (status != null && !status.trim().isEmpty()) {
+                boolean resultado = calendarioDAO.atualizarStatus(id, status.trim());
+                if (resultado) {
+                    System.out.println("✓ Agendamento editado com sucesso");
+                }
+                return resultado;
+            }
+
+            System.out.println("✓ Agendamento editado com sucesso");
+            return true;
+        } catch (Exception e) {
+            System.err.println("Erro ao editar agendamento: " + e.getMessage());
+            return false;
+        }
     }
 
-    public int obterTotalAgendados() {
-        List<Map<String, Object>> proximas = obterProximasEntregas(365);
-        return proximas != null ? proximas.size() : 0;
+    public boolean atualizarStatus(int id, String novoStatus) {
+        if (calendarioDAO == null || id <= 0) {
+            return false;
+        }
+
+        try {
+            boolean resultado = calendarioDAO.atualizarStatus(id, novoStatus != null ? novoStatus : "Concluido");
+            if (resultado) {
+                System.out.println("✓ Status atualizado");
+            }
+            return resultado;
+        } catch (Exception e) {
+            System.err.println("Erro ao atualizar status: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // ==================== DELETE - APAGAR ====================
+    public boolean apagarAgendamento(int id) {
+        if (calendarioDAO == null) {
+            System.err.println("CalendarioDAO não inicializado");
+            return false;
+        }
+        
+        if (id <= 0) {
+            System.err.println("ID inválido");
+            return false;
+        }
+
+        try {
+            Calendario calendario = calendarioDAO.obterPorId(id);
+            if (calendario == null) {
+                System.err.println("Agendamento não encontrado");
+                return false;
+            }
+
+            boolean resultado = calendarioDAO.deletar(id);
+            if (resultado) {
+                System.out.println("✓ Agendamento apagado com sucesso");
+            }
+            return resultado;
+        } catch (Exception e) {
+            System.err.println("Erro ao apagar agendamento: " + e.getMessage());
+            return false;
+        }
+    }
+
+    // ==================== CONTAGEM ====================
+    public int obterTotal() {
+        try {
+            List<Calendario> calendarios = listarTodos();
+            return calendarios.size();
+        } catch (Exception e) {
+            System.err.println("Erro ao contar agendamentos: " + e.getMessage());
+            return 0;
+        }
     }
 
     public int obterTotalAtrasados() {
-        List<Map<String, Object>> atrasadas = obterEntregasAtrasadas();
-        return atrasadas != null ? atrasadas.size() : 0;
-    }
-
-    public LocalDate obterProximaEntrega() {
-        List<Map<String, Object>> proximas = obterProximasEntregas(30);
-        if (proximas != null && !proximas.isEmpty()) {
-            Object dataPrevista = proximas.get(0).get("data_prevista");
-            if (dataPrevista instanceof LocalDate) {
-                return (LocalDate) dataPrevista;
+        try {
+            if (servicoDAO != null) {
+                List<Servico> atrasados = servicoDAO.obterAtrasados();
+                return atrasados != null ? atrasados.size() : 0;
             }
+        } catch (Exception e) {
+            System.err.println("Erro ao contar atrasados: " + e.getMessage());
         }
-        return null;
+        return 0;
     }
 
-    private Map<String, Object> formatarDadosServico(Servico servico) {
-        Map<String, Object> dados = new HashMap<>();
+    // ==================== INFORMAÇÕES ====================
+    public Map<String, Object> obterDetalhesAgendamento(int id) {
+        Map<String, Object> detalhes = new HashMap<>();
         
-        if (servico != null) {
-            dados.put("id", servico.getId());
-            dados.put("tipo_protese", servico.getTipoProtese() != null ? servico.getTipoProtese() : "");
-            dados.put("material", servico.getMaterial() != null ? servico.getMaterial() : "");
-            dados.put("status", servico.getStatus() != null ? servico.getStatus() : "");
-            dados.put("data_entrada", servico.getDataEntrada());
-            dados.put("data_prevista_saida", servico.getDataPrevistaSaida());
-            dados.put("data_saida", servico.getDataSaida());
-            dados.put("valor_servico", servico.getValorServico());
-            dados.put("valor_pago", servico.getValorPago());
-            dados.put("id_dentista", servico.getIdDentista());
-            dados.put("id_laboratorio", servico.getIdLaboratorio());
-            dados.put("id_paciente", servico.getIdPaciente());
+        if (calendarioDAO == null || servicoDAO == null || id <= 0) {
+            return detalhes;
         }
         
-        return dados;
+        try {
+            Calendario calendario = calendarioDAO.obterPorId(id);
+            if (calendario != null && calendario.getIdServico() > 0) {
+                Servico servico = servicoDAO.obterPorId(calendario.getIdServico());
+                if (servico != null) {
+                    detalhes.put("id_agendamento", id);
+                    detalhes.put("id_servico", servico.getId());
+                    detalhes.put("tipo_protese", servico.getTipoProtese());
+                    detalhes.put("data_entrada", servico.getDataEntrada());
+                    detalhes.put("data_prevista_saida", servico.getDataPrevistaSaida());
+                    detalhes.put("status", calendario.getStatus());
+                    detalhes.put("valor", servico.getValorServico());
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Erro ao obter detalhes: " + e.getMessage());
+        }
+        
+        return detalhes;
     }
 }

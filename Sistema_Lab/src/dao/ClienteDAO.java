@@ -5,10 +5,6 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * DAO para Clientes (Dentistas e Laboratórios)
- * @author Laboratório de Próteses
- */
 public class ClienteDAO {
     private ConexaoDB conexaoDB;
 

@@ -2,26 +2,16 @@ package dao;
 
 import java.sql.*;
 
-/**
- * Classe responsável pela conexão com o banco de dados PostgreSQL
- * Implementa padrão Singleton para garantir uma única instância
- * @author Laboratório de Próteses
- */
 public class ConexaoDB {
     private static ConexaoDB instancia;
     private Connection conexao;
     
-    // Configurações do banco de dados
     private static final String URL_DB = "jdbc:postgresql://localhost:5432/laboratorio_proteses";
     private static final String USER_DB = "postgres";
     private static final String PASSWORD_DB = "root";
 
-    /**
-     * Construtor privado para implementar Singleton
-     */
     private ConexaoDB() {
         try {
-            // Carrega o driver PostgreSQL
             Class.forName("org.postgresql.Driver");
             this.conexao = DriverManager.getConnection(URL_DB, USER_DB, PASSWORD_DB);
             this.conexao.setAutoCommit(true);
@@ -36,10 +26,6 @@ public class ConexaoDB {
         }
     }
 
-    /**
-     * Obtém a instância única da conexão (Singleton)
-     * @return instância de ConexaoDB
-     */
     public static ConexaoDB getInstance() {
         if (instancia == null) {
             instancia = new ConexaoDB();
@@ -47,13 +33,8 @@ public class ConexaoDB {
         return instancia;
     }
 
-    /**
-     * Retorna a conexão ativa com o banco de dados
-     * @return Connection ativa
-     */
     public Connection getConexao() {
         try {
-            // Verifica se a conexão está válida
             if (conexao == null || conexao.isClosed()) {
                 reconectar();
             }
@@ -64,9 +45,6 @@ public class ConexaoDB {
         return conexao;
     }
 
-    /**
-     * Reconecta ao banco de dados em caso de desconexão
-     */
     private void reconectar() {
         try {
             System.out.println("Tentando reconectar ao banco de dados...");
@@ -78,10 +56,6 @@ public class ConexaoDB {
         }
     }
 
-    /**
-     * Testa a conexão com o banco de dados
-     * @return true se conectado com sucesso, false caso contrário
-     */
     public boolean testarConexao() {
         try {
             if (conexao != null && !conexao.isClosed()) {
@@ -96,9 +70,6 @@ public class ConexaoDB {
         return false;
     }
 
-    /**
-     * Fecha a conexão com o banco de dados
-     */
     public void desconectar() {
         if (conexao != null) {
             try {
@@ -110,10 +81,6 @@ public class ConexaoDB {
         }
     }
 
-    /**
-     * Executa um script SQL (com múltiplas statements)
-     * @param script conteúdo do script SQL
-     */
     public void executarScript(String script) {
         try (Statement stmt = conexao.createStatement()) {
             String[] statements = script.split(";");

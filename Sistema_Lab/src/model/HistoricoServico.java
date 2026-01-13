@@ -3,10 +3,7 @@ package model;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
-/**
- * Classe que representa o histórico de alterações de um serviço
- * @author Laboratório de Próteses
- */
+
 public class HistoricoServico implements Serializable {
     private static final long serialVersionUID = 1L;
     
@@ -16,10 +13,9 @@ public class HistoricoServico implements Serializable {
     private String campoAlterado;
     private String valorAnterior;
     private String valorNovo;
-    private String tipoAlteracao; // STATUS, TECNICO, PRAZO, OBSERVACAO
+    private String tipoAlteracao;
     private String observacoes;
 
-    // Construtores
     public HistoricoServico() {
     }
 
@@ -44,7 +40,6 @@ public class HistoricoServico implements Serializable {
         this.observacoes = observacoes;
     }
 
-    // Getters e Setters
     public int getId() {
         return id;
     }

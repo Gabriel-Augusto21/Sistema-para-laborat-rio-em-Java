@@ -7,10 +7,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * DAO para Lucros/Faturamento
- * @author Laboratório de Próteses
- */
+
 public class LucroDAO {
     private ConexaoDB conexaoDB;
 

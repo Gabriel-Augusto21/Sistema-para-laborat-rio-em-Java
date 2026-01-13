@@ -4,18 +4,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.math.BigDecimal;
 
-/**
- * Model Lucro - Faturamento e lucros
- * @author Laboratório de Próteses
- */
+
 public class Lucro {
     private int id;
     private int idServico;
-    private String tipoOrigem; // 'dentista' ou 'laboratorio'
+    private String tipoOrigem; 
     private int idCliente;
     private BigDecimal valor;
     private LocalDate dataLancamento;
-    private String mesReferencia; // YYYY-MM
+    private String mesReferencia; 
     private String observacoes;
     private LocalDateTime dataCriacao;
 

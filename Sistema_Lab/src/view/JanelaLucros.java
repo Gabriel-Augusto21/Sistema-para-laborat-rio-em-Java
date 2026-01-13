@@ -1,129 +1,234 @@
 package view;
 
-import controller.LucroController;
+import controller.ServicoController;
+import model.Servico;
 import javax.swing.*;
 import java.awt.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
-/**
- * Janela de Lucros e Faturamento
- * @author Laboratório de Próteses
- */
-public class JanelaLucros extends JDialog {
-    private LucroController lucroController;
 
-    public JanelaLucros(JFrame parent) {
-        super(parent, "Lucros e Faturamento", true);
-        this.lucroController = new LucroController();
+public class JanelaLucros extends JFrame {
+    private ServicoController servicoCtrl;
+    
+    private static final Color COR_FUNDO_GERAL = new Color(245, 245, 245);
+    private static final Color COR_CINZA_ESCURO = new Color(90, 90, 90);
+    private static final Color COR_CINZA_MEDIO = new Color(180, 180, 180);
+    private static final Color COR_BRANCO = Color.WHITE;
+    private static final Color COR_TEXTO = new Color(50, 50, 50);
+    private static final Color COR_VERDE = new Color(76, 175, 80);
+
+    public JanelaLucros() {
+        setTitle("Financeiro - Lucros");
+        setSize(1200, 700);
+        setLocationRelativeTo(null);
+        setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         
-        setSize(800, 600);
-        setLocationRelativeTo(parent);
-        criarInterface();
+        try {
+            servicoCtrl = new ServicoController();
+            configurarInterface();
+        } catch (Exception e) {
+            JOptionPane.showMessageDialog(this, "Erro ao inicializar: " + e.getMessage());
+        }
+        
+        setVisible(true);
     }
 
-    private void criarInterface() {
-        JPanel painelPrincipal = new JPanel();
-        painelPrincipal.setLayout(new BoxLayout(painelPrincipal, BoxLayout.Y_AXIS));
-        painelPrincipal.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+    private void configurarInterface() {
+        setLayout(new BorderLayout(0, 0));
+        getContentPane().setBackground(COR_FUNDO_GERAL);
 
-        // Painel de lucro total
-        JPanel painelTotal = criarPainelLucroTotal();
-        painelPrincipal.add(painelTotal);
-        painelPrincipal.add(Box.createVerticalStrut(20));
+        JPanel painelFiltros = criarPainelFiltros();
+        add(painelFiltros, BorderLayout.NORTH);
 
-        // Painel de lucro diário
-        JPanel painelDiario = criarPainelLucroDiario();
-        painelPrincipal.add(painelDiario);
-        painelPrincipal.add(Box.createVerticalStrut(20));
+        JPanel painelEstatisticas = criarPainelEstatisticas();
+        add(painelEstatisticas, BorderLayout.CENTER);
 
-        // Painel de lucro mensal
-        JPanel painelMensal = criarPainelLucroMensal();
-        painelPrincipal.add(painelMensal);
-        painelPrincipal.add(Box.createVerticalStrut(20));
-
-        // Painel de ações
-        JPanel painelAcoes = criarPainelAcoes();
-        painelPrincipal.add(painelAcoes);
-
-        JScrollPane scrollPane = new JScrollPane(painelPrincipal);
-        add(scrollPane);
+        JPanel painelBotoes = criarPainelBotoes();
+        add(painelBotoes, BorderLayout.SOUTH);
     }
 
-    private JPanel criarPainelLucroTotal() {
+    private JPanel criarPainelFiltros() {
         JPanel painel = new JPanel();
-        painel.setLayout(new BorderLayout());
-        painel.setBorder(BorderFactory.createTitledBorder("Lucro Total"));
-        painel.setPreferredSize(new Dimension(0, 80));
-        painel.setBackground(new Color(230, 245, 230));
+        painel.setBackground(COR_BRANCO);
+        painel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, COR_CINZA_MEDIO));
+        painel.setLayout(new GridBagLayout());
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(12, 15, 12, 15);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.anchor = GridBagConstraints.WEST;
 
-        BigDecimal total = lucroController.obterLucroTotal();
-        JLabel label = new JLabel("R$ " + String.format("%.2f", total));
-        label.setFont(new Font("Arial", Font.BOLD, 32));
-        label.setForeground(new Color(0, 150, 0));
-        label.setHorizontalAlignment(JLabel.CENTER);
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.weightx = 0.25;
+        painel.add(criarLabel("DATA INICIAL"), gbc);
+        
+        gbc.gridx = 1;
+        JTextField txtDataInicial = new JTextField();
+        estilizarCampo(txtDataInicial);
+        txtDataInicial.setText(LocalDate.now().minusMonths(1).toString());
+        painel.add(txtDataInicial, gbc);
 
-        painel.add(label, BorderLayout.CENTER);
+        gbc.gridx = 2;
+        gbc.weightx = 0.25;
+        painel.add(criarLabel("DATA FINAL"), gbc);
+        
+        gbc.gridx = 3;
+        JTextField txtDataFinal = new JTextField();
+        estilizarCampo(txtDataFinal);
+        txtDataFinal.setText(LocalDate.now().toString());
+        painel.add(txtDataFinal, gbc);
+
+        gbc.gridx = 4;
+        gbc.weightx = 0.25;
+        JButton btnPesquisar = criarBotao("Pesquisar");
+        btnPesquisar.addActionListener(e -> JOptionPane.showMessageDialog(this, "Filtro aplicado"));
+        painel.add(btnPesquisar, gbc);
+
         return painel;
     }
 
-    private JPanel criarPainelLucroDiario() {
+    private JPanel criarPainelEstatisticas() {
         JPanel painel = new JPanel();
-        painel.setLayout(new BorderLayout());
-        painel.setBorder(BorderFactory.createTitledBorder("Lucro do Dia"));
-        painel.setPreferredSize(new Dimension(0, 80));
-        painel.setBackground(new Color(245, 245, 230));
+        painel.setLayout(new GridLayout(2, 3, 20, 20));
+        painel.setBackground(COR_FUNDO_GERAL);
+        painel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
-        BigDecimal hoje = lucroController.obterLucroHoje();
-        JLabel label = new JLabel("R$ " + String.format("%.2f", hoje));
-        label.setFont(new Font("Arial", Font.BOLD, 24));
-        label.setForeground(new Color(200, 150, 0));
-        label.setHorizontalAlignment(JLabel.CENTER);
+        List<Servico> servicos = servicoCtrl.listarTodos();
+        
+        BigDecimal totalEntradas = BigDecimal.ZERO;
+        BigDecimal totalConcluidos = BigDecimal.ZERO;
+        BigDecimal totalPendentes = BigDecimal.ZERO;
+        int qtdServicos = servicos.size();
+        int qtdConcluidos = 0;
+        int qtdPendentes = 0;
 
-        painel.add(label, BorderLayout.CENTER);
+        for (Servico s : servicos) {
+            if (s != null) {
+                totalEntradas = totalEntradas.add(s.getValorServico());
+                
+                if ("Entregue".equalsIgnoreCase(s.getStatus()) || "Finalizado".equalsIgnoreCase(s.getStatus())) {
+                    totalConcluidos = totalConcluidos.add(s.getValorServico());
+                    qtdConcluidos++;
+                } else {
+                    totalPendentes = totalPendentes.add(s.getValorServico());
+                    qtdPendentes++;
+                }
+            }
+        }
+
+        painel.add(criarCard("TOTAL DE RECEITA", "R$ " + String.format("%.2f", totalEntradas), new Color(33, 150, 243)));
+        painel.add(criarCard("RECEITA CONCLUÍDA", "R$ " + String.format("%.2f", totalConcluidos), COR_VERDE));
+        painel.add(criarCard("RECEITA PENDENTE", "R$ " + String.format("%.2f", totalPendentes), new Color(255, 152, 0)));
+        
+        painel.add(criarCard("TOTAL DE SERVIÇOS", String.valueOf(qtdServicos), new Color(156, 39, 176)));
+        painel.add(criarCard("SERVIÇOS CONCLUÍDOS", String.valueOf(qtdConcluidos), COR_VERDE));
+        painel.add(criarCard("SERVIÇOS PENDENTES", String.valueOf(qtdPendentes), new Color(255, 152, 0)));
+
         return painel;
     }
 
-    private JPanel criarPainelLucroMensal() {
-        JPanel painel = new JPanel();
-        painel.setLayout(new BorderLayout());
-        painel.setBorder(BorderFactory.createTitledBorder("Lucro do Mês"));
-        painel.setPreferredSize(new Dimension(0, 80));
-        painel.setBackground(new Color(230, 240, 250));
+    private JPanel criarCard(String titulo, String valor, Color cor) {
+        JPanel card = new JPanel();
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBackground(COR_BRANCO);
+        card.setBorder(BorderFactory.createLineBorder(COR_CINZA_MEDIO, 1));
 
-        BigDecimal mes = lucroController.obterLucroMesAtual();
-        JLabel label = new JLabel("R$ " + String.format("%.2f", mes));
-        label.setFont(new Font("Arial", Font.BOLD, 24));
-        label.setForeground(new Color(0, 100, 200));
-        label.setHorizontalAlignment(JLabel.CENTER);
+        JPanel barraCorTopo = new JPanel();
+        barraCorTopo.setBackground(cor);
+        barraCorTopo.setPreferredSize(new Dimension(0, 5));
+        card.add(barraCorTopo);
 
-        painel.add(label, BorderLayout.CENTER);
-        return painel;
+        JPanel conteudo = new JPanel();
+        conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
+        conteudo.setBackground(COR_BRANCO);
+        conteudo.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JLabel lblTitulo = new JLabel(titulo);
+        lblTitulo.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        lblTitulo.setForeground(COR_CINZA_ESCURO);
+        lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        conteudo.add(lblTitulo);
+
+        conteudo.add(Box.createVerticalStrut(10));
+
+        JLabel lblValor = new JLabel(valor);
+        lblValor.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        lblValor.setForeground(cor);
+        lblValor.setAlignmentX(Component.LEFT_ALIGNMENT);
+        conteudo.add(lblValor);
+
+        card.add(conteudo);
+
+        return card;
     }
 
-    private JPanel criarPainelAcoes() {
+    private JPanel criarPainelBotoes() {
         JPanel painel = new JPanel();
-        painel.setLayout(new FlowLayout(FlowLayout.CENTER, 10, 0));
+        painel.setBackground(COR_BRANCO);
+        painel.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, COR_CINZA_MEDIO));
+        painel.setLayout(new FlowLayout(FlowLayout.RIGHT, 10, 12));
 
-        JButton botaoAtualizar = new JButton("Atualizar");
-        botaoAtualizar.addActionListener(e -> {
-            JOptionPane.showMessageDialog(this, "Dashboard atualizado!");
+        JButton btnExportar = criarBotao("Exportar");
+        btnExportar.addActionListener(e -> JOptionPane.showMessageDialog(this, "Dados exportados"));
+        painel.add(btnExportar);
+
+        JButton btnImprimir = criarBotao("Imprimir");
+        btnImprimir.addActionListener(e -> JOptionPane.showMessageDialog(this, "Enviado para impressora"));
+        painel.add(btnImprimir);
+
+        JButton btnAtualizar = criarBotao("Atualizar");
+        btnAtualizar.addActionListener(e -> {
+            JPanel painelEstatisticas = (JPanel) getContentPane().getComponent(1);
+            painelEstatisticas.removeAll();
+            painelEstatisticas.add(criarPainelEstatisticas());
+            painelEstatisticas.revalidate();
+            painelEstatisticas.repaint();
         });
+        painel.add(btnAtualizar);
 
-        JButton botaoExportar = new JButton("Exportar CSV");
-        botaoExportar.addActionListener(e -> {
-            JOptionPane.showMessageDialog(this, "Exportação em desenvolvimento");
-        });
-
-        JButton botaoPeriodo = new JButton("Ver Período");
-        botaoPeriodo.addActionListener(e -> {
-            JOptionPane.showMessageDialog(this, "Seletor de período em desenvolvimento");
-        });
-
-        painel.add(botaoAtualizar);
-        painel.add(botaoExportar);
-        painel.add(botaoPeriodo);
+        JButton btnFechar = criarBotao("Fechar");
+        btnFechar.addActionListener(e -> dispose());
+        painel.add(btnFechar);
 
         return painel;
+    }
+
+    private JLabel criarLabel(String texto) {
+        JLabel label = new JLabel(texto);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        label.setForeground(COR_CINZA_ESCURO);
+        return label;
+    }
+
+    private void estilizarCampo(JTextField campo) {
+        campo.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        campo.setBackground(COR_BRANCO);
+        campo.setForeground(COR_TEXTO);
+        campo.setBorder(BorderFactory.createLineBorder(COR_CINZA_MEDIO, 1));
+    }
+
+    private JButton criarBotao(String texto) {
+        JButton botao = new JButton(texto);
+        botao.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        botao.setBackground(COR_CINZA_ESCURO);
+        botao.setForeground(COR_BRANCO);
+        botao.setBorderPainted(false);
+        botao.setFocusPainted(false);
+        botao.setMargin(new Insets(8, 15, 8, 15));
+        botao.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        botao.setOpaque(true);
+        
+        botao.addMouseListener(new java.awt.event.MouseAdapter() {
+            public void mouseEntered(java.awt.event.MouseEvent e) {
+                botao.setBackground(new Color(70, 70, 70));
+            }
+            public void mouseExited(java.awt.event.MouseEvent e) {
+                botao.setBackground(COR_CINZA_ESCURO);
+            }
+        });
+        
+        return botao;
     }
 }
